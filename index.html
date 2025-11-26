@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GYSV — Regex & Fake Job Detector</title>
+
+  <style>
+    /* --------------------------
+       SKY-BLUE RESPONSIVE THEME
+       Mobile-first, accessible
+       -------------------------- */
+    :root{
+      --bg: #e9f6ff;            /* very light sky */
+      --panel: #ffffff;         /* panel background */
+      --accent: #1da6ff;        /* bright sky */
+      --accent-600: #0e89e6;
+      --muted: #6b7a86;
+      --text: #0f2b3d;
+      --radius: 12px;
+      --shadow: 0 8px 22px rgba(16,40,60,0.08);
+      --gap: 14px;
+      --maxw: 1100px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -le-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--bg),#f4fbff 60%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.45;
+      padding:20px;
+      display:flex;
+      justify-content:center;
+    }
+
+    /* page container */
+    .shell{
+      width:100%;
+      max-width:var(--maxw);
+      margin:0 auto;
+    }
+
+    header.appbar{
+      background:linear-gradient(90deg,var(--accent),var(--accent-600));
+      color:white;
+      border-radius:var(--radius);
+      padding:18px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      box-shadow: var(--shadow);
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .logo{
+      width:44px;
+      height:44px;
+      border-radius:10px;
+      background:rgba(255,255,255,0.12);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+      font-size:18px;
+      box-shadow: inset 0 -2px 6px rgba(255,255,255,0.06);
+    }
+    .title{
+      font-size:18px;
+      font-weight:700;
+      letter-spacing:0.2px;
+    }
+    .subtitle{
+      font-size:12px;
+      opacity:0.95;
+      color:rgba(255,255,255,0.95);
+    }
+
+    /* responsive nav */
+    .top-actions{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .nav-toggle{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      background:rgba(255,255,255,0.08);
+      color:white;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+      font-weight:600;
+    }
+
+    /* main layout */
+    main {
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:var(--gap);
+    }
+
+    .card{
+      background:var(--panel);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      padding:18px;
+    }
+
+    /* horizontal nav (on larger screens) */
+    .nav-bar{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .nav-link{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:10px;
+      color:var(--accent-600);
+      text-decoration:none;
+      font-weight:600;
+      border:1px solid transparent;
+      transition:all .15s;
+      background:transparent;
+    }
+    .nav-link:hover{ background:rgba(29,166,255,0.06); border-color:rgba(29,166,255,0.12) }
+
+    /* tool layout */
+    .tool-grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:16px;
+    }
+
+    label{ font-size:13px; color:var(--muted); display:block; margin-bottom:6px; font-weight:600 }
+    input[type="text"], input[type="email"], textarea{
+      width:100%;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid #e6eef6;
+      background:#f8fdff;
+      font-size:14px;
+      color:var(--text);
+      outline:none;
+    }
+    textarea{ min-height:120px; resize:vertical }
+    button.primary{
+      appearance:none;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 14px;
+      background:var(--accent);
+      color:white;
+      border-radius:10px;
+      border:0;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 6px 18px rgba(29,166,255,0.14);
+    }
+    button.ghost{
+      background:transparent;
+      border:1px solid #e6eef6;
+      color:var(--accent-600);
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .row{ display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+    .col{ flex:1 1 0; min-width:0 }
+
+    ul.matches{ list-style:none; margin:8px 0 0; padding:0; display:block }
+    ul.matches li{ background:#f1fbff; color:var(--text); padding:8px 10px; margin-bottom:8px; border-radius:8px; border:1px solid rgba(29,166,255,0.06) }
+
+    .muted{ color:var(--muted); font-size:13px }
+
+    .result {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:12px;
+      border-radius:8px;
+      border:1px dashed #e6eef6;
+      background:#fcfeff;
+      margin-top:10px;
+    }
+
+    .risk-badge{ padding:8px 12px; border-radius:999px; color:white; font-weight:800 }
+    .low{ background:#2ecc71 }
+    .medium{ background:#f1c40f; color:#08202b }
+    .high{ background:#e74c3c }
+
+    .highlight{ background: #fff08a; padding:0 4px; border-radius:4px }
+
+    footer{
+      margin-top:18px;
+      text-align:center;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    /* small screens: show vertical nav via toggler */
+    .mobile-nav{
+      display:none;
+      margin-top:12px;
+    }
+    .mobile-nav a{
+      display:block;
+      padding:12px;
+      border-radius:10px;
+      background:transparent;
+      color:var(--accent-600);
+      text-decoration:none;
+      margin-bottom:8px;
+      font-weight:700;
+    }
+
+    /* MEDIA QUERIES */
+    @media(min-width:800px){
+      main{ grid-template-columns: 1fr 360px; align-items:start; gap:20px }
+      .tool-grid{ grid-template-columns: 1fr; }
+      .mobile-nav{ display:none }
+      .nav-bar{ display:flex }
+      .nav-toggle{ display:none }
+    }
+    @media(max-width:799px){
+      .nav-bar{ display:none }
+      .nav-toggle{ display:flex }
+      .mobile-nav{ display:none } /* toggled via JS */
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="appbar">
+      <div class="brand">
+        <div class="logo">G</div>
+        <div>
+          <div class="title">GYaaNa SAroVar</div>
+          <div class="subtitle">Regex & Fake Job Detector</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <nav class="nav-bar" aria-label="Primary Navigation">
+          <a class="nav-link" href="#" onclick="showTool('home')">Home</a>
+          <a class="nav-link" href="#" onclick="showTool('regex')">Regex</a>
+          <a class="nav-link" href="#" onclick="showTool('fakejob')">Fake Job</a>
+        </nav>
+
+        <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mobileNav">
+          ☰ Menu
+        </button>
+      </div>
+    </header>
+
+    <!-- mobile nav area -->
+    <div id="mobileNav" class="mobile-nav" style="display:none; margin-top:12px;">
+      <a href="#" onclick="showTool('home')">🏠 Home</a>
+      <a href="#" onclick="showTool('regex')">🔎 Regex Matcher</a>
+      <a href="#" onclick="showTool('fakejob')">🚨 Fake Job Detector</a>
+    </div>
+
+    <main>
+      <!-- left: tools -->
+      <section class="card" id="panelTools">
+        <div id="homePanel" class="tool-grid">
+          <div id="home" class="tool-block">
+            <h2>Welcome to GYSV</h2>
+            <p class="muted">Use the tools below to test regex, validate emails, and analyze job postings for suspected fraud. Layout is responsive — works on phones, tablets and laptops.</p>
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap">
+              <button class="primary" onclick="showTool('regex')">Open Regex Matcher</button>
+              <button class="ghost" onclick="showTool('fakejob')">Open Fake Job Detector</button>
+            </div>
+          </div>
+
+          <!-- REGEX TOOL -->
+          <div id="regex" class="tool-block" style="display:none; margin-top:8px">
+            <h3>🔎 Regex Matcher</h3>
+            <label for="testString">Test String</label>
+            <textarea id="testString" placeholder="Paste text here..."></textarea>
+
+            <div class="row" style="margin-top:8px">
+              <div class="col">
+                <label for="regexPattern">Regex Pattern</label>
+                <input id="regexPattern" type="text" placeholder="e.g. \b\d{10}\b">
+              </div>
+              <div style="width:140px; display:flex; align-items:flex-end">
+                <button class="primary" onclick="findMatches()" style="width:100%">Find</button>
+              </div>
+            </div>
+
+            <h4 style="margin-top:12px">Matches</h4>
+            <ul id="matchList" class="matches"></ul>
+
+            <hr style="margin:14px 0">
+
+            <h4>Validate Email</h4>
+            <label for="emailInput">Email</label>
+            <input id="emailInput" type="email" placeholder="name@example.com">
+            <div style="margin-top:8px">
+              <button class="primary" onclick="validateEmail()">Validate Email</button>
+            </div>
+            <p id="emailValidationResult" class="muted" style="margin-top:10px"></p>
+          </div>
+
+          <!-- FAKE JOB TOOL -->
+          <div id="fakejob" class="tool-block" style="display:none; margin-top:8px">
+            <h3>🚨 Fake Job Detector</h3>
+
+            <label for="companyName">Company Name</label>
+            <input id="companyName" type="text" placeholder="Company or recruiter name">
+
+            <div class="row" style="margin-top:8px">
+              <button class="ghost" onclick="openSearch('google')" style="flex:1">Google</button>
+              <button class="ghost" onclick="openSearch('linkedin')" style="flex:1">LinkedIn</button>
+              <button class="ghost" onclick="openSearch('naukri')" style="flex:1">Naukri</button>
+            </div>
+
+            <label style="margin-top:12px">Job Posting / Description</label>
+            <textarea id="companyAddress" placeholder="Paste job posting, message or ad here..."></textarea>
+
+            <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap">
+              <button class="primary" onclick="checkFakeJob()">Analyze</button>
+              <button class="ghost" onclick="clearFakeJob()">Clear</button>
+            </div>
+
+            <div id="fakeResultBlock" style="margin-top:12px; display:none">
+              <div class="result">
+                <div id="fakeJobResult" style="flex:1"></div>
+                <div id="fraudScoreBadge"></div>
+              </div>
+              <div id="highlighted" style="margin-top:10px; white-space:pre-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- right: info / tips -->
+      <aside class="card" id="panelInfo">
+        <h3>Tips & Quick Info</h3>
+        <p class="muted">Try patterns like <code>\b\d{10}\b</code> for Indian phone numbers or search for keywords like "registration fee", "training fee", "whatsapp only", etc.</p>
+
+        <h4 style="margin-top:12px">How risk scoring works</h4>
+        <p class="muted">We compute a simple rule-based risk score from detected keywords and contact info. This is a quick heuristic — for production you may plug a backend ML model.</p>
+
+        <h4 style="margin-top:12px">Contact</h4>
+        <p class="muted">GYaaNa SAroVar — internal tool. Use responsibly and verify before taking action.</p>
+      </aside>
+    </main>
+
+    <footer>
+      © 2025 GYaaNa SAroVar (GYSV) — All Rights Reserved.
+    </footer>
+  </div>
+
+  <script>
+    // small navigation toggle for mobile
+    const navToggle = document.getElementById('navToggle');
+    const mobileNav = document.getElementById('mobileNav');
+    navToggle?.addEventListener('click', function(){
+      const open = mobileNav.style.display === 'block';
+      mobileNav.style.display = open ? 'none' : 'block';
+      navToggle.setAttribute('aria-expanded', String(!open));
+    });
+
+    // show tool
+    function showTool(name){
+      // hide all
+      document.querySelectorAll('#panelTools .tool-block').forEach(el=>el.style.display='none');
+      document.getElementById('home').style.display = 'none';
+      if(name === 'home'){ document.getElementById('home').style.display='block' }
+      else if(name === 'regex'){ document.getElementById('regex').style.display='block' }
+      else if(name === 'fakejob'){ document.getElementById('fakejob').style.display='block' }
+
+      // hide fake result block by default
+      document.getElementById('fakeResultBlock').style.display = 'none';
+      // close mobile nav after selecting
+      if(window.innerWidth < 800) mobileNav.style.display = 'none';
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // default
+    showTool('home');
+
+    /* REGEX MATCHER */
+    function findMatches(){
+      const s = document.getElementById('testString').value;
+      const r = document.getElementById('regexPattern').value;
+      const list = document.getElementById('matchList');
+      list.innerHTML = '';
+      if(!r){ list.innerHTML = '<li class="muted">Please enter a regex pattern.</li>'; return; }
+      let regex;
+      try{ regex = new RegExp(r, 'g'); } catch(e){ alert('Invalid regex pattern'); return; }
+      const matches = s.match(regex) || [];
+      if(matches.length === 0) list.innerHTML = '<li>No matches found.</li>';
+      else matches.forEach(m => {
+        const li = document.createElement('li'); li.textContent = m; list.appendChild(li);
+      });
+    }
+
+    /* EMAIL VALIDATOR */
+    function validateEmail(){
+      const email = document.getElementById('emailInput').value;
+      const out = document.getElementById('emailValidationResult');
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      out.textContent = re.test(email) ? `✅ ${email} is valid.` : `❌ ${email} is invalid.`;
+    }
+
+    /* SEARCH HELPERS */
+    function openSearch(which){
+      const name = encodeURIComponent(document.getElementById('companyName').value || '');
+      if(!name){ window.open('https://www.google.com', '_blank'); return; }
+      if(which === 'google') window.open(`https://www.google.com/search?q=${name}+company+review`, '_blank');
+      if(which === 'linkedin') window.open(`https://www.linkedin.com/search/results/all/?keywords=${name}`, '_blank');
+      if(which === 'naukri') window.open(`https://www.naukri.com/${name}-jobs`, '_blank');
+    }
+
+    /* FAKE JOB DETECTION */
+    function checkFakeJob(){
+      const name = (document.getElementById('companyName').value || '').toLowerCase();
+      const desc = (document.getElementById('companyAddress').value || '').toLowerCase();
+      const out = document.getElementById('fakeJobResult');
+      const badgeDiv = document.getElementById('fraudScoreBadge');
+      const highlightDiv = document.getElementById('highlighted');
+      const block = document.getElementById('fakeResultBlock');
+
+      const fraudKeywords = [
+        "registration fee","training fee","offer letter fee","advance payment","security deposit",
+        "pay","payment","consultancy","part time","sms typing","work from home","no interview",
+        "direct joining","lottery","winner","urgent","fee"
+      ];
+      const emails = Array.from(desc.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g)).map(m=>m[0]);
+      const phones = Array.from(desc.matchAll(/\b[6-9]\d{9}\b/g)).map(m=>m[0]);
+
+      let found = [];
+      fraudKeywords.forEach(k => { if(name.includes(k) || desc.includes(k)) found.push(k) });
+
+      let score = found.length * 8 + emails.length * 6 + phones.length * 6;
+      let level = 'Low', cls = 'low';
+      if(score >= 40){ level = 'High'; cls = 'high'; }
+      else if(score >= 16){ level = 'Medium'; cls = 'medium'; }
+
+      out.innerHTML = found.length ? `<strong style="color:#d9534f">⚠️ Indicators:</strong> ${found.join(', ')}` : `<strong style="color:#2d9c63">✔ No major indicators found</strong>`;
+      badgeDiv.innerHTML = `<div class="risk-badge ${cls}">${level} (${score})</div>`;
+
+      // highlight text
+      let highlighted = (document.getElementById('companyAddress').value || '');
+      // escape for safe display
+      highlighted = highlighted.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      // highlight found words
+      found.forEach(w => {
+        const re = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'ig');
+        highlighted = highlighted.replace(re, match => `<span class="highlight">${match}</span>`);
+      });
+      emails.forEach(e => highlighted = highlighted.replaceAll(e, `<span class="highlight">${e}</span>`));
+      phones.forEach(p => highlighted = highlighted.replaceAll(p, `<span class="highlight">${p}</span>`));
+
+      // show block
+      block.style.display = 'block';
+      highlightDiv.innerHTML = highlighted || '<span class="muted">No description provided.</span>';
+    }
+
+    function clearFakeJob(){
+      document.getElementById('companyName').value = '';
+      document.getElementById('companyAddress').value = '';
+      document.getElementById('fakeResultBlock').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
